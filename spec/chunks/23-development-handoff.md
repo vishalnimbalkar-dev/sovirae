@@ -8,7 +8,7 @@ The following text may be copied into a future development task. It is not an in
 
 ```text
 Implement SpeakIt using spec/SpeakIt-Product-Spec.md as the source of truth.
-Use Tauri 2, React/TypeScript, Rust core and native ONNX TTS worker.
+Use GPUI, the Rust core, and the native ONNX TTS worker.
 Resolve exact OS versions, hardware, language, and distribution targets.
 Keep all speech local. Do not add an LLM, summarization, rewriting, or cloud TTS.
 Apply the installed frontend-design skill to the product UI and preserve the

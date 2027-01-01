@@ -4,7 +4,7 @@ Acts exactly like Chrome: starts the registered native host with an extension
 origin and speaks Chrome's framing (u32 native-endian length + JSON).
 
 Needs Sovirae running (or startable) and the Sovirae extension allowed in
-Sovirae › Extension. It reads a short French sentence aloud, then stops.
+Sovirae › Settings › Chrome. It reads a short French sentence aloud, then stops.
 
     python3 scripts/check-bridge.py
 """

@@ -8,7 +8,7 @@
 
 The `frontend-design` skill from [Anthropic's skills repository](https://github.com/anthropics/skills/tree/main/skills/frontend-design) was installed and read for this specification. Local installation: `/Users/zee/.codex/skills/frontend-design/SKILL.md`.
 
-It is a suitable design-direction skill, not a claim that one objectively “best” UI skill exists. Its principles are adapted to a Tauri desktop product: intentional typography, meaningful visual hierarchy, restrained animation, realistic content, and one memorable visual element. No UI code or prototype has been implemented.
+It is a suitable design-direction skill, not a claim that one objectively “best” UI skill exists. Its principles are adapted to a desktop product: intentional typography, meaningful visual hierarchy, restrained animation, realistic content, and one memorable visual element. No UI code or prototype has been implemented.
 
 ### 3.2 Concept: a quiet reading desk
 

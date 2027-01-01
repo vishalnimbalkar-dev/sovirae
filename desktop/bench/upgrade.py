@@ -1,10 +1,10 @@
 """An update from Sovirae 0.1.1 to the packaged app, on a private desktop:
 
-    python3 desktop/bench/upgrade.py build/next/linux/sovirae_<version>_amd64.deb
+    python3 desktop/bench/upgrade.py Sovirae_0.1.1_amd64.deb build/linux/sovirae_<version>_amd64.deb
 
-Unpacks the package (nothing is installed), runs the installed 0.1.1 once on
-copies of this computer's settings and voices, then the new app on the same
-copies. Needs Sovirae 0.1.1 in /usr/bin and at least one downloaded voice.
+Unpacks both packages (nothing is installed), runs 0.1.1 once on copies of this
+computer's settings and voices, then the new app on the same copies. Needs the
+0.1.1 package and its libraries, and at least one downloaded voice.
 """
 import json, os, shutil, struct, subprocess, sys, tempfile, time
 from bench import Bench, GLib, HERE
@@ -33,8 +33,9 @@ class Upgrade(Run):
 
 
 def main():
-    root = tempfile.mkdtemp(prefix="sovirae-package-")
-    subprocess.run(["dpkg-deb", "-x", sys.argv[1], root], check=True)
+    before_root, root = (tempfile.mkdtemp(prefix="sovirae-package-") for _ in range(2))
+    for package, folder in zip(sys.argv[1:3], (before_root, root)):
+        subprocess.run(["dpkg-deb", "-x", package, folder], check=True)
     with Bench("1440x900") as b:
         r = Upgrade(b)
         config, data = f"{b.home}/.config/{ID}", f"{b.home}/.local/share/{ID}"
@@ -44,7 +45,7 @@ def main():
         shutil.copytree(REAL["models"], data + "/models")
         read = lambda: json.load(open(config + "/settings.json"))
 
-        old = b.spawn(["/usr/bin/sovirae"], name="old", env={"GDK_BACKEND": "x11"})
+        old = b.spawn([before_root + "/usr/bin/sovirae"], name="old", env={"GDK_BACKEND": "x11"})
         r.check("0.1.1 opens", r.until(r.main, 15))
         time.sleep(2)
         before = read()
@@ -85,6 +86,7 @@ def main():
         host.close()
         if not all(r.results):
             print(open(f"{b.log}/new.log").read()[-1500:])
+    shutil.rmtree(before_root)
     shutil.rmtree(root)
     print(f"{sum(r.results)} of {len(r.results)} pass")
     sys.exit(0 if all(r.results) else 1)

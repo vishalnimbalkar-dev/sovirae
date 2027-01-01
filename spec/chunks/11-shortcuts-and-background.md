@@ -22,7 +22,7 @@ Keep the action layout from the pasted Windows prompt. Most of these bindings we
 
 **Conflict policy (confirmed 2026-09-26):** keep this layout, but register only Speak clipboard and Read selected text at all times. Register Play/pause, Skip, Speed, and Stop only while a reading session exists (Preparing, Buffering, Playing, Paused, or Recovering), and release them when it ends. Several chords are ordinary editing keys: `Ctrl+Shift+Left/Right/Up/Down` select text on Windows and Linux, `Ctrl+Shift+R` is hard reload in Chrome, `Ctrl+Shift+S` is Save As in many apps, `Command+Option+Space` opens Finder search, and `Command+Option+Left/Right` switches browser tabs. The Shortcuts screen must name these known conflicts.
 
-The macOS mappings are proposals, not tested conflict-free bindings; allow the original Control+Shift bindings if the user prefers. Linux shortcuts are suggestions because the desktop/portal may assign or require approval of the final chord. The cross-platform Tauri shell is specified in [§5](05-architecture.md); every actual chord remains subject to OS registration and conflict testing.
+The macOS mappings are proposals, not tested conflict-free bindings; allow the original Control+Shift bindings if the user prefers. Linux shortcuts are suggestions because the desktop/portal may assign or require approval of the final chord. The cross-platform shell is specified in [§5](05-architecture.md); every actual chord remains subject to OS registration and conflict testing.
 
 ### 11.2 Exact behavior
 
@@ -39,7 +39,7 @@ The macOS mappings are proposals, not tested conflict-free bindings; allow the o
 
 ### 11.3 Registration, customization, and verification
 
-Use the Tauri global-shortcut plugin where it satisfies the required chord on the target OS; use a narrow native adapter only for verified gaps. Introduce low-level hooks only for behavior that actually needs them, with fast callbacks and explicit cleanup. Do not inherit the pasted requirement that every shortcut use a Windows keyboard hook. [Tauri Global Shortcut plugin](https://v2.tauri.app/plugin/global-shortcut/)
+Use a global-shortcut library, or the desktop's own shortcut service on Wayland, where it satisfies the required chord on the target OS; use a narrow native adapter only for verified gaps. Introduce low-level hooks only for behavior that actually needs them, with fast callbacks and explicit cleanup. Do not inherit the pasted requirement that every shortcut use a Windows keyboard hook.
 
 - Provide a recorder per action, cancel/reset, readable platform key labels, and duplicate-binding checks.
 - Attempt native registration and report actual conflicts or permission denial; do not claim to enumerate every shortcut owned by another app.

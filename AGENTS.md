@@ -4,7 +4,7 @@
   publish releases. Commit locally when asked; the owner pushes.
 - Do not commit unless asked. Leave changes in the working tree and say
   what changed.
-- Run the tests (`npm test`) and the type-check (`npx tsc --noEmit`) before
-  reporting work as done.
+- Run the tests (`npm test`) before reporting work as done. For changes to the
+  player, windows, shortcuts, or tray, also run `npm run gate` (Linux).
 - Record user-facing decisions and progress in the spec step files under
   `spec/steps/`.

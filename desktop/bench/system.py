@@ -177,6 +177,7 @@ def shortcuts(r):
     c.buffer = b""
     b.chord("ctrl", "shift", "space")
     r.check("reading: Ctrl+Shift+Space pauses from the editor", r.until(lambda: state()["status"] == "paused"))
+    time.sleep(0.5)  # a second press within 0.4 s counts as key repeat
     b.chord("ctrl", "shift", "space")
     r.check("and plays again", r.until(lambda: state()["status"] == "playing"))
     before = text()

@@ -27,8 +27,7 @@ pub struct Dirs {
 }
 
 impl Dirs {
-    /// The usual per-user folders for an app called `name`, the same ones
-    /// Tauri uses. `SOVIRAE_DATA_NAME` replaces the name, so a development
+    /// The usual per-user folders for an app called `name`. `SOVIRAE_DATA_NAME` replaces the name, so a development
     /// build can keep its files apart. `None` when the home folder is unknown.
     pub fn standard(name: &str) -> Option<Self> {
         let var = |v: &str| std::env::var_os(v).map(PathBuf::from).filter(|p| p.is_absolute());

@@ -1,5 +1,5 @@
 """The player, tray, and shortcut checked on a private GNOME desktop (spec step 17):
-npm run next:gate
+npm run gate
 
 Starts its own GNOME with separate settings, folders, buses, and displays, so
 nothing here reaches the desktop in use. Needs GNOME, PipeWire, and PyGObject.

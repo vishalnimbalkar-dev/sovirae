@@ -4,9 +4,9 @@ Read-aloud for your computer: Markdown files, docs, blog posts, emails, or any
 text you copy or select, spoken by an AI voice that runs entirely on your own
 machine. Nothing leaves your device.
 
-**[Download the latest release](https://github.com/vishalnimbalkar55/sovirae/releases/latest)**
-for macOS (Apple Silicon) and Windows (x64). On Linux, build it from source
-(see [Prerequisites on Linux](#prerequisites-on-linux-x64)).
+For Ubuntu and other Linux desktops. The same code is meant for macOS and
+Windows, but has not been run there yet; see [where it stands](#where-it-stands).
+There are no downloads yet: [build it](#build-it) on your own computer.
 
 ## Why I built it
 
@@ -21,35 +21,34 @@ not read out as symbols.
 
 ## Screenshots
 
-**Read.** Paste or type text and listen. The word count and listening time
-update as you type.
+**Read.** Paste or type text and listen. The sentence being read is marked,
+and voice, speed, volume, performance, and text size sit beside the text.
 
-![Read screen](docs/screenshots/read.jpg)
+![Read screen](docs/screenshots/read.png)
 
-**Floating player.** Stays above other windows while you work: pause, skip
-ten seconds, change speed without changing pitch, and a live waveform.
+**Floating player.** Stays above other windows while you work, without taking
+the keyboard: pause, skip ten seconds, change speed without changing pitch.
 
-![Floating player](docs/screenshots/player.jpg)
+![Floating player](docs/screenshots/player.png)
 
-**Expanded player.** Shows the text and follows the sentence being read.
+**Listening view.** The text large and in the voice's own colours.
 
-![Expanded player](docs/screenshots/player-expanded.jpg)
+![Listening view](docs/screenshots/listening.png)
 
-**Voices.** System voices out of the box; download Kokoro or Pocket TTS once
-and use them offline. Filter by language and gender, and preview before
-choosing.
+**Voices.** System voices out of the box; download Kokoro, Pocket TTS, or
+Phonon once and use them offline. Every voice has its own shape and colours,
+which the whole app takes on.
 
-![Voices screen](docs/screenshots/voices.jpg)
+![Voices screen](docs/screenshots/voices.png)
 
 **Studio.** Turn a script into a recording, paragraph by paragraph, and
-download it as WAV.
+export it as WAV.
 
-![Studio screen](docs/screenshots/studio.jpg)
+![Studio screen](docs/screenshots/studio.png)
 
-**Settings.** Theme, reading font, player style, playback, resource profile,
-pronunciation rules, and background behaviour.
+**Settings.** Always at the bottom of the sidebar, with a search.
 
-![Settings screen](docs/screenshots/settings.jpg)
+![Settings screen](docs/screenshots/settings.png)
 
 ## What it does
 
@@ -73,197 +72,72 @@ pronunciation rules, and background behaviour.
   approximate expressions, a prompt you can give ChatGPT or Claude to improve
   the script, and WAV export of the first part or the whole recording.
 
-## Install
+## Where it stands
 
-Download from the [releases page](https://github.com/vishalnimbalkar55/sovirae/releases/latest).
-
-| File | For |
+| System | State |
 |---|---|
-| `Sovirae_<version>_aarch64.dmg` | macOS 13 or later on Apple Silicon. Drag Sovirae to Applications. |
-| `Sovirae_<version>_x64-setup.exe` | Windows 10 (1803 or later) or 11, 64-bit. Installs for the current user. |
-| `Sovirae_<version>_x64-portable.zip` | Windows, no installation: unzip and run `Sovirae.exe`. |
-| `Sovirae_<version>_chrome-extension.zip` | The Chrome extension, for *Load unpacked* (the app also carries a copy). |
+| Ubuntu 26.04 (GNOME) | Works; checked with `npm run gate` and the other checks in `desktop/bench/` |
+| Fedora | The `.rpm` is made, not tried |
+| macOS, Windows | The code type-checks; never run |
 
-The builds are not signed with a developer certificate, so each system warns
-once on first launch. On macOS, open *System Settings › Privacy & Security*
-and choose **Open Anyway**; on Windows, choose **More info › Run anyway** on
-the SmartScreen notice.
-
-On macOS you can skip the warning by clearing the quarantine flag after
-copying Sovirae to Applications:
-
-```bash
-xattr -dr com.apple.quarantine /Applications/Sovirae.app
-```
-
-Kokoro voices on macOS need `espeak-ng` (`brew install espeak-ng`); on
-Windows it is included. On Linux, `espeak-ng` provides both the system voices
-and Kokoro's pronunciation (`sudo apt install espeak-ng`; the `.deb` and
-`.rpm` depend on it). Neural voices are downloaded inside the app under
-Voices.
+What is checked and what is not is listed in
+[the step file](spec/steps/17-move-to-gpui.md).
 
 ## How it works
 
-Tauri 2 with a React UI and a Rust core. Each neural model runs in its own
-worker process (ONNX Runtime for Kokoro, a Rust port of Kyutai's model on
+One Rust program: the interface is drawn with
+[GPUI](https://github.com/zed-industries/gpui), the toolkit of the Zed editor,
+without a web view. Each neural model runs in its own worker process (ONNX Runtime for Kokoro, a Rust port of Kyutai's model on
 Candle for Pocket TTS, Gradium's `ptts` runtime for Phonon), so a crash or a hang never takes the app down and
 cancelling a reading is immediate. A session controller owns the sentence
 index and the audio schedule: the first sentence is synthesized first, the
 rest a bounded distance ahead of playback. The product spec lives in
 [`spec/`](spec/README.md); progress is tracked in the step files there.
 
-## Build the complete project
-
-One command checks prerequisites, installs packages, runs every test, and
-builds the app, installer, and Chrome extension for every platform this
-computer can build. It works the same on macOS and Windows:
+## Build it
 
 ```bash
-npm run build:all
+npm run package
 ```
 
-Everything ends up in `build/` (each platform folder is cleared and refilled):
+builds the app and its voice helpers and puts what this computer can make into
+`build/`:
 
 ```
-build/macos/Sovirae.app                       the macOS app            (built on a Mac)
-build/macos/Sovirae_0.1.0_aarch64.dmg         the macOS installer
-build/macos/Sovirae_0.1.0_macos.zip           the app, zipped
-build/windows/Sovirae_0.1.0_x64-setup.exe     the Windows installer    (built on Windows, or on a
-                                              Mac set up for cross-builds)
-build/windows/Sovirae_0.1.0_x64-portable.zip  unzip and run Sovirae.exe, no install
-build/linux/Sovirae_0.1.0_amd64.deb           the Linux packages       (built on Linux)
-build/linux/Sovirae-0.1.0-1.x86_64.rpm
-build/ext/                                    the Chrome extension, for Load unpacked
-build/Sovirae_0.1.0_chrome-extension.zip      the same, zipped (manifest at the root, as the
-                                              Chrome Web Store expects)
+build/linux/sovirae_<version>_amd64.deb      on Linux, with an .rpm when cargo-generate-rpm is there
+build/macos/Sovirae.app, .dmg, .zip          on a Mac
+build/windows/  installer and portable zip   on Windows, with cargo-packager
+build/ext/                                   the Chrome extension, for Load unpacked
+build/Sovirae_<version>_chrome-extension.zip the same, zipped for the Chrome Web Store
 ```
 
-On Windows, Kokoro's NVIDIA GPU support adds ~1.3 GB of NVIDIA libraries.
-They are included once `npm run fetch:cuda` has downloaded them (only the
-display driver is needed, not the CUDA toolkit); `-- --no-gpu` builds without
-them.
+On Ubuntu, install it with `sudo apt install ./build/linux/sovirae_<version>_amd64.deb`.
+It replaces Sovirae 0.1.1 and keeps its settings, voices, and Chrome connection.
+At the first start the desktop asks twice whether Sovirae may have global
+shortcuts: once for those that always work, once for those used while reading.
 
-Options: `-- --skip-tests`, `-- --no-install` (reuse `node_modules`; use it
-while `npm run app:dev` is running, which locks files there), `-- --no-gpu`, and
-`-- --mac` / `-- --windows` / `-- --linux` to build one platform, e.g.
-`npm run build:all -- --windows`. `npm run app:build` is the quick form
-(no tests, no reinstall). To copy the last builds into `build/` again without
-rebuilding:
+Nothing is signed with a developer certificate, so macOS and Windows warn at
+the first start.
 
-```bash
-npm run build:collect
-```
+### What you need
 
-A full macOS build takes about 3 minutes from a warm cache (longer the first
-time, while Rust and ONNX Runtime download).
-
-### Windows installer from a Mac (optional, experimental)
-
-A Mac can also cross-build the Windows installer. Set it up once; the script
-asks you to accept Microsoft's license for the Windows SDK that cargo-xwin
-downloads, then installs NSIS, LLVM, cargo-xwin, and the Rust target:
-
-```bash
-npm run setup:windows-cross
-```
-
-After that `npm run build:all` fills both `build/macos/` and `build/windows/`.
-Without it, the Mac build skips Windows with a warning. Test cross-built
-installers on a Windows PC.
-
-### Prerequisites on Windows (Windows 10 1803+ or 11, x64)
-
-| Tool | Install |
+| System | Install |
 |---|---|
-| Visual Studio 2022 Build Tools | "Desktop development with C++" workload |
-| Rust (stable, MSVC) | from rustup.rs (`rustup default stable-msvc`) |
-| Node.js 22+ | from nodejs.org |
+| All | Rust (stable, 1.100 or newer, from rustup.rs) and Node.js 22+ |
+| Ubuntu, Debian | `sudo apt install build-essential pkg-config dpkg-dev zip libfontconfig-dev libwayland-dev libxkbcommon-dev libxcb1-dev libxkbcommon-x11-dev libvulkan1 libasound2-dev espeak-ng` |
+| macOS 13+ | Xcode (the full one, for its Metal tools) and `brew install espeak-ng` |
+| Windows 10 1803+ | Visual Studio Build Tools with "Desktop development with C++", and `cargo install cargo-packager --locked` |
 
-Windows support is being ported in phases; see
-[spec/steps/14-windows-support.md](spec/steps/14-windows-support.md).
+On Wayland, Sovirae's windows run through XWayland, because GNOME lets no
+Wayland window stay above others. Its shortcuts come from the desktop's own
+shortcut service.
 
-### Prerequisites on Linux (x64)
+On Windows, Kokoro can use an NVIDIA GPU once `npm run fetch:cuda` has
+downloaded NVIDIA's libraries (~950 MB; about 1.3 GB more in the installer).
+`npm run package -- --no-gpu` leaves them out.
 
-Tested on Ubuntu 26.04 (GNOME). On Debian or Ubuntu:
-
-```bash
-sudo apt install build-essential pkg-config zip libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev libssl-dev libxdo-dev espeak-ng
-```
-
-Plus Rust (stable, from rustup.rs) and Node.js 22+. `npm run build:all`
-then builds the `.deb` and `.rpm` into `build/linux/`. Install with
-`sudo apt install ./build/linux/Sovirae_<version>_amd64.deb`. The workers and
-the Chrome host go to `/usr/bin`, the extension to `/usr/lib/Sovirae/ext`.
-
-On Wayland, Sovirae runs through XWayland so that global shortcuts and the
-always-on-top player work; set `GDK_BACKEND=wayland` to override. Neural
-voices run on the CPU on Linux. Linux support is tracked in
-[spec/steps/15-linux-support.md](spec/steps/15-linux-support.md).
-
-### Prerequisites (macOS 13 or later; built and tested on Apple Silicon)
-
-| Tool | Install |
-|---|---|
-| Xcode Command Line Tools | `xcode-select --install` |
-| Rust (stable) | `curl https://sh.rustup.rs -sSf \| sh` |
-| Node.js 22+ | from nodejs.org or `brew install node` |
-| espeak-ng (for Kokoro voices) | `brew install espeak-ng` |
-
-`build:all` stops with a clear message if a required tool is missing and warns
-if espeak-ng is absent (the app still builds; system voices still work).
-
-### What the build contains
-
-`Sovirae.app/Contents/MacOS/` holds four programs:
-
-| File | Role |
-|---|---|
-| `sovirae` | The app: windows, player, shortcuts, menu bar icon |
-| `sovirae-kokoro-worker` | Kokoro inference in its own process (ONNX Runtime built in) |
-| `sovirae-pocket-worker` | Pocket TTS inference in its own process (Candle, Apple Accelerate) |
-| `sovirae-phonon-worker` | Phonon inference in its own process (Gradium's `ptts`, q8 GGUF weights) |
-| `sovirae-native-host` | Connects Chrome to the app |
-
-`build/ext/` is the Chrome extension, ready for **Load unpacked** (the app also carries a copy in `Contents/Resources/ext/`).
-Neural voice models are not bundled; download them in Sovirae › Voices.
-
-The build is ad-hoc signed, which is fine on the machine that built it. To
-share it, sign and notarize with an Apple Developer ID.
-
-## Publishing a release
-
-Releases are built by hand: the macOS app on a Mac, the Windows installer
-on a Windows PC, then both uploaded to one GitHub Release with the GitHub
-CLI (`brew install gh` or `winget install GitHub.cli`, then `gh auth login`
-once).
-
-1. Bump the version in `src-tauri/tauri.conf.json`, `package.json`, and the
-   workspace `Cargo.toml`, commit, and tag:
-
-   ```bash
-   git tag -a v0.1.1 -m "Sovirae 0.1.1" && git push origin main v0.1.1
-   ```
-
-2. On the Mac, build and create the release with the macOS files and the
-   extension zip:
-
-   ```bash
-   npm run build:all -- --mac
-   gh release create v0.1.1 --verify-tag --title "Sovirae 0.1.1" --generate-notes build/macos/*.dmg build/macos/*_macos.zip build/*_chrome-extension.zip
-   ```
-
-3. On the Windows PC, build and add the installer and portable zip to the
-   same release:
-
-   ```powershell
-   npm run build:all
-   gh release upload v0.1.1 build\windows\*-setup.exe build\windows\*-portable.zip
-   ```
-
-The builds are ad-hoc signed, so macOS and Windows warn once on first
-launch; say so in the release notes. To ship without the warnings, sign and
-notarize the macOS app with an Apple Developer ID and sign the Windows
-installer with a code-signing certificate.
+Neural voices are not part of the packages; download them in the app under
+Voices.
 
 ## Studio
 
@@ -284,26 +158,23 @@ and bridge problems) are written to `sovirae.log` in the app's log folder:
 `~/Library/Logs/com.sovirae.desktop/` on macOS,
 `%LOCALAPPDATA%\com.sovirae.desktop\logs\` on Windows, and
 `~/.local/share/com.sovirae.desktop/logs/` on Linux. The file is capped
-at 2 MB and one previous copy is kept. If a window ever opens blank, the
-log says whether its page loaded and what the interface reported.
+at 2 MB and one previous copy is kept.
 
 ## Everyday commands
 
 | Task | Command |
 |---|---|
-| Build everything (tests + app + installer + extension) | `npm run build:all` |
-| Set up a Mac to also build the Windows installer (once) | `npm run setup:windows-cross` |
-| Download the NVIDIA GPU libraries for Windows builds (once, ~950 MB) | `npm run fetch:cuda` |
-| Build without tests | `npm run app:build` |
-| Copy the last build into `build/` again (no rebuild) | `npm run build:collect` |
-| Run in development (hot reload) | `npm run app:dev` |
-| Run all tests (Rust + extension) | `npm test` |
-| Work on the UI in a browser with sample data | `npm run dev`, then open `http://localhost:1420` |
+| Run in development, beside the installed app and with settings of its own | `npm run dev` |
+| Run all tests (app, logic, workers, extension) | `npm test` |
+| Check the player, focus, and shortcuts on a private GNOME desktop | `npm run gate` |
+| Check shortcuts, tray, windows, login, log, and Chrome the same way | `python3 desktop/bench/system.py` |
+| Make the packages | `npm run package` |
+| Download the NVIDIA GPU libraries for Windows builds | `npm run fetch:cuda` |
 
 Longer checks that play audio or need a downloaded model are opt-in:
 
 ```bash
-cargo test -p sovirae -- --ignored          # real playback, including Kokoro, Pocket TTS, and Phonon
+cargo test -p speakit-app -- --ignored      # real playback, including Kokoro, Pocket TTS, and Phonon
 python3 scripts/check-bridge.py             # Chrome bridge, 22 checks (extension must be allowed)
 cargo run --release -p speakit-tts --example kokoro_bench -- \
   "$HOME/Library/Application Support/com.sovirae.desktop/models" fp32 /tmp/kokoro-wav
@@ -318,7 +189,7 @@ cargo run --release -p speakit-tts --example phonon_bench -- \
 1. Start Sovirae once so it registers its connection with Chrome, Edge, Brave,
    Chromium, Vivaldi, and Arc.
 2. Open `chrome://extensions`, turn on **Developer mode**, choose **Load
-   unpacked**, and select `build/ext` (or Sovirae › Extension › Show folder).
+   unpacked**, and select `build/ext` (or Sovirae › Settings › Chrome › Show folder).
    In development you can load [`ext/`](ext/) directly.
 3. Select text and press **⌥⇧S**, right-click › **Read with Sovirae**, or hold
    **Option** to pick part of a page. Allow Chrome the first time Sovirae asks.
@@ -328,26 +199,13 @@ The extension ID is fixed at `jhbbmlhbjhjdepmaebpniefhaoljfgoe` by the `key` in
 kept outside the repository in
 `~/Library/Application Support/com.sovirae.desktop/keys/`.
 
-## The new app (GPUI)
-
-`desktop/` holds the next Sovirae, built with GPUI instead of Tauri. The
-[plan and progress](spec/steps/17-move-to-gpui.md) say what is checked where.
-
-| Command | What it does |
-|---|---|
-| `npm run next:dev` | Builds and runs it beside the installed app, with settings of its own |
-| `npm run next:test` | Runs its unit tests |
-| `npm run next:gate` | Checks the player, focus, and shortcuts on a private GNOME desktop (Linux) |
-| `npm run next:package` | Makes the installer for this computer in `build/next/` |
-
 ## Layout
 
 | Path | What |
 |---|---|
-| `src/` | React UI: main window and floating player |
-| `src-tauri/` | Tauri shell: windows, shortcuts, tray, commands |
-| `crates/speakit-app` | App logic shared by both apps: session, settings, models, Studio, Chrome bridge |
-| `desktop/` | The new app on GPUI ([plan and progress](spec/steps/17-move-to-gpui.md)) |
+| `desktop/` | The app: windows, screens, player, tray, shortcuts (GPUI) |
+| `desktop/bench/` | Checks that drive the app on a private desktop |
+| `crates/speakit-app` | App logic: session, settings, models, Studio, Chrome bridge |
 | `crates/speakit-core` | Text validation, normalization, sentence index |
 | `crates/speakit-audio` | Audio output and pitch-preserving speed |
 | `crates/speakit-tts` | System voices, Kokoro, Pocket TTS, and Phonon engines, phonemizer, engine registry |
@@ -358,4 +216,4 @@ kept outside the repository in
 | `workers/speakit-phonon-worker` (`sovirae-phonon-worker`) | Isolated Phonon inference process (Gradium's `ptts` 0.6) |
 | `workers/speakit-native-host` (`sovirae-native-host`) | Chrome native messaging relay |
 | `ext/` | Chrome MV3 extension |
-| `docs/screenshots/` | The images in this README, taken from the UI preview with sample data |
+| `docs/screenshots/` | The images in this README, taken on a private test desktop |

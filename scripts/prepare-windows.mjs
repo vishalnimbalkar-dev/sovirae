@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Stages what the Windows app needs next to Sovirae.exe in
-// target/windows-bundle/, which tauri.windows.conf.json bundles:
+// target/windows-bundle/, which scripts/package.mjs packs:
 //
 //   sovirae-kokoro-worker.exe, sovirae-pocket-worker.exe,
 //   sovirae-phonon-worker.exe   inference workers
@@ -10,8 +10,7 @@
 //   espeak-ng/   eSpeak NG (GPL-3.0, a separate program) for Kokoro
 //                pronunciation, unpacked from the official MSI
 //
-// Tauri runs this before `tauri dev` and `tauri build` on Windows, and
-// before a cross-build from a Mac (which needs `brew install msitools`).
+// scripts/package.mjs runs this on Windows.
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -32,8 +31,6 @@ const ESPEAK = {
 const WORKERS = ["sovirae-kokoro-worker", "sovirae-pocket-worker", "sovirae-phonon-worker", "sovirae-native-host"];
 const BUNDLE = resolve("target/windows-bundle");
 const CACHE = resolve("target/download-cache");
-const HOST_WINDOWS = process.platform === "win32";
-const TRIPLE = process.env.TAURI_ENV_TARGET_TRIPLE || "x86_64-pc-windows-msvc";
 
 function fail(s) {
   console.error(`error: ${s}`);
@@ -79,12 +76,8 @@ function findDirWith(dir, file) {
 
 function buildWorkers() {
   const packages = WORKERS.flatMap((w) => ["-p", w]);
-  if (HOST_WINDOWS) {
-    run("cargo", ["build", "--release", ...packages]);
-    return "target/release";
-  }
-  run("cargo", ["xwin", "build", "--release", "--target", TRIPLE, ...packages]);
-  return `target/${TRIPLE}/release`;
+  run("cargo", ["build", "--release", ...packages]);
+  return "target/release";
 }
 
 async function stageEspeak() {
@@ -99,11 +92,7 @@ async function stageEspeak() {
   const tmp = join(CACHE, "espeak-ng-unpacked");
   rmSync(tmp, { recursive: true, force: true });
   mkdirSync(tmp, { recursive: true });
-  if (HOST_WINDOWS) {
-    run("msiexec", ["/a", msi, "/qn", `TARGETDIR=${tmp}`]);
-  } else {
-    run("msiextract", ["-C", tmp, msi]);
-  }
+  run("msiexec", ["/a", msi, "/qn", `TARGETDIR=${tmp}`]);
   const unpacked = findDirWith(tmp, "espeak-ng.exe");
   if (!unpacked || !existsSync(join(unpacked, "espeak-ng-data"))) fail("The eSpeak NG MSI did not contain espeak-ng.exe and espeak-ng-data.");
 
@@ -124,7 +113,7 @@ async function stageEspeak() {
 function stageCuda(out) {
   const nvidia = resolve("target/cuda/bin");
   const files = new Map();
-  // `build.mjs --no-gpu` sets SOVIRAE_NO_CUDA for a CPU-only installer.
+  // `npm run package -- --no-gpu` sets SOVIRAE_NO_CUDA for a CPU-only installer.
   if (existsSync(nvidia) && !process.env.SOVIRAE_NO_CUDA) {
     for (const f of ["onnxruntime_providers_shared.dll", "onnxruntime_providers_cuda.dll"]) files.set(f, join(out, f));
     for (const f of readdirSync(nvidia)) files.set(f, join(nvidia, f));

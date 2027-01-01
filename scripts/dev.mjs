@@ -1,7 +1,7 @@
-// Runs the GPUI app during development (spec step 17).
+// Runs the app during development.
 //
-//   npm run next:dev              build and run it
-//   npm run next:dev -- --remove  remove the desktop entries this script added
+//   npm run dev              build and run it
+//   npm run dev -- --remove  remove the desktop entries this script added
 //
 // On Linux the desktop grants a global shortcut only to an app with an
 // installed desktop entry, so they are added for the development build.
@@ -26,8 +26,12 @@ if (process.argv.includes("--remove")) {
   process.exit(0);
 }
 
-const build = spawnSync("cargo", ["build"], { cwd: desktop, stdio: "inherit" });
-if (build.status !== 0) process.exit(build.status ?? 1);
+// The voice helpers are separate programs; unoptimized they are too slow.
+const helpers = ["sovirae-kokoro-worker", "sovirae-pocket-worker", "sovirae-phonon-worker", "sovirae-native-host"];
+for (const [args, cwd] of [[["build", "--release", ...helpers.flatMap((h) => ["-p", h])], root], [["build"], desktop]]) {
+  const build = spawnSync("cargo", args, { cwd, stdio: "inherit" });
+  if (build.status !== 0) process.exit(build.status ?? 1);
+}
 
 if (process.platform === "linux") {
   const exe = join(desktop, "target", "debug", "sovirae-next");

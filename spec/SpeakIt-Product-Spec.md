@@ -4,7 +4,7 @@ Version: 4.1 • Prepared: 2026-09-26 • Status: development authorized, macOS 
 
 **Development was authorized on 2026-09-26, starting with macOS. Checked items below have test or review evidence.**
 
-> **Architecture decision:** The [shared conversation](https://chatgpt.com/share/6ab777c9-6118-83e8-8ed4-fe510c699ce2) was read. SpeakIt targets Windows, macOS, and Linux with Tauri 2, React/TypeScript, and Rust. Only its TTS path applies; the conversation’s LLM and STT design is outside this release. The [Windows prompt review](Windows-Prompt-Feature-Review.md) supplies selected behavior and preferred shortcuts.
+> **Architecture decision:** The [shared conversation](https://chatgpt.com/share/6ab777c9-6118-83e8-8ed4-fe510c699ce2) was read. SpeakIt targets Windows, macOS, and Linux with GPUI and Rust (the conversation proposed Tauri 2 and React, used until 2027-01-01). Only its TTS path applies; the conversation’s LLM and STT design is outside this release. The [Windows prompt review](Windows-Prompt-Feature-Review.md) supplies selected behavior and preferred shortcuts.
 
 ## 1. Purpose and source of truth
 
@@ -25,7 +25,7 @@ Inputs reviewed:
 |---|---|
 | Product name | SpeakIt |
 | Desktop platforms | macOS 15 arm64 is built and verified first (confirmed 2026-09-26). Windows 11 x64 and named Linux targets keep separate adapters and are tested before being claimed |
-| Desktop framework | Tauri 2 + React/TypeScript + Rust, following the shared conversation |
+| Desktop framework | GPUI, all in Rust (decided by the owner on 2026-12-31; before that Tauri 2 with React) |
 | Current development workspace | macOS; Windows and Linux require separate native test environments |
 | “No LLM” | No chat model, summarization, rewriting, translation, agent, or cloud language-model dependency; dedicated local neural TTS remains in scope |
 | “Long press control” | Support long-press Ctrl explicitly; also allow Alt and shortcut-only activation |
@@ -34,7 +34,7 @@ Inputs reviewed:
 | New read during playback | Replace current reading; no queue in this release |
 | Distribution | Private native packages for validated target OSes plus unpacked extension first; public distribution later |
 
-Platform intent and the Tauri stack come from the user and shared conversation. Exact OS versions, architectures, hardware targets, and packaging remain to be verified before implementation.
+Platform intent comes from the user and the shared conversation; the GPUI stack from the owner. Exact OS versions, architectures, hardware targets, and packaging remain to be verified before implementation.
 
 ### 1.2 Priority definitions
 
@@ -78,7 +78,7 @@ Platform intent and the Tauri stack come from the user and shared conversation. 
 
 The `frontend-design` skill from [Anthropic's skills repository](https://github.com/anthropics/skills/tree/main/skills/frontend-design) was installed and read for this specification. Local installation: `/Users/zee/.codex/skills/frontend-design/SKILL.md`.
 
-It is a suitable design-direction skill, not a claim that one objectively “best” UI skill exists. Its principles are adapted to a Tauri desktop product: intentional typography, meaningful visual hierarchy, restrained animation, realistic content, and one memorable visual element. No UI code or prototype has been implemented.
+It is a suitable design-direction skill, not a claim that one objectively “best” UI skill exists. Its principles are adapted to a desktop product: intentional typography, meaningful visual hierarchy, restrained animation, realistic content, and one memorable visual element. No UI code or prototype has been implemented.
 
 ### 3.2 Concept: a quiet reading desk
 
@@ -219,14 +219,14 @@ Explicit Exit always stops playback and terminates all owned workers. Closing th
 
 ### 5.1 Chosen stack and boundaries
 
-- **Desktop shell:** Tauri 2 with a Rust backend and React + TypeScript UI. Use Vite for the frontend build, Tauri commands/events for narrow UI ↔ Rust messages, and explicit capability permissions. Tauri uses the platform webview; verify rendering on WebView2, WKWebView, and WebKitGTK. [Tauri architecture](https://v2.tauri.app/start/)
+- **Desktop shell:** GPUI with the gpui-kit controls, in one Rust process (`desktop/`). There is no web view and no JavaScript in the app. App logic lives in `crates/speakit-app` and knows nothing of the interface; the two meet in its `App` and `Shell` types.
 - **Product core:** Rust crates for `SpeechDocument`, deterministic text rules, playback state, synthesis scheduling, model/catalog management, resource policies, and settings. The UI never owns playback state or runs inference in JavaScript.
 - **TTS runtime:** a packaged Rust/native worker process, with ONNX Runtime for the verified Kokoro artifact. Piper is conditional on integration and licensing checks. No production Python, PyTorch, `llama.cpp`, GGUF, LLM, STT, microphone, or local LLM HTTP server.
 - **Audio:** use `cpal` as the initial Rust output library on Windows, macOS, and Linux, with a bounded native PCM ring. Verify its default-device changes, clocks, Linux backend dependencies, and package behavior in a spike. Choose a pitch-preserving time-stretch library/binding only after a quality, portability, and license test; NAudio/WASAPI cannot be the shared implementation. [CPAL platform support](https://github.com/RustAudio/cpal)
 - **OS services:** a small Rust adapter layer for global shortcuts, foreground selection capture, clipboard, tray/menu, startup, focus-safe floating window, output-device changes, and media controls. Each adapter reports capabilities instead of promising unsupported OS behavior.
-- **Chrome:** MV3 extension → Chrome Native Messaging host → authenticated local IPC → the running Tauri desktop process. The host is a small native Rust executable with shared protocol definitions. Use a per-user named pipe on Windows and a user-owned Unix-domain socket on macOS/Linux, not an open localhost server.
-- **Worker packaging:** package per-target worker binaries as Tauri sidecars; scope launch permissions to exact executables and fixed arguments. [Tauri sidecars](https://v2.tauri.app/develop/sidecar/)
-- **Process ownership:** Tauri is the single session owner. It supervises inference and bridge workers, owns cancellation/session IDs, and shuts them down on Exit. A model worker can crash or be restarted without losing the UI.
+- **Chrome:** MV3 extension → Chrome Native Messaging host → authenticated local IPC → the running desktop process. The host is a small native Rust executable with shared protocol definitions. Use a per-user named pipe on Windows and a user-owned Unix-domain socket on macOS/Linux, not an open localhost server.
+- **Worker packaging:** package worker binaries next to the app, built for the same system, and start only those exact files with fixed arguments.
+- **Process ownership:** the desktop app is the single session owner. It supervises inference and bridge workers, owns cancellation/session IDs, and shuts them down on Exit. A model worker can crash or be restarted without losing the UI.
 
 The original conversation discussed both LLM and TTS. Only the TTS runtime and hardware-selection ideas are adopted. Its example Python/FastAPI service, `llama-server`, SSE token stream, and generic GPU mapping are not dependencies of SpeakIt.
 
@@ -234,8 +234,8 @@ The original conversation discussed both LLM and TTS. Only the TTS runtime and h
 
 ```text
 spec/                              Requirements and step files
-src/                               React + TypeScript UI and player
-src-tauri/src/                     Tauri startup, commands, events, tray
+desktop/src/                       GPUI interface: windows, screens, player, tray, shortcuts
+crates/speakit-app/                App logic: session, settings, models, Studio, Chrome bridge
 crates/speakit-core/               SpeechDocument, text rules, session state
 crates/speakit-models/             Catalog, download, capability checks
 crates/speakit-audio/              CPAL output, native PCM ring, tested time stretcher
@@ -255,21 +255,21 @@ These are future paths. Only `spec/` exists during this planning task. Package e
 
 ```text
 Manual text / clipboard ──┐
-OS selection capture ──────┼──> Tauri Rust commands ──> one PlaybackSession
+OS selection capture ──────┼──> speakit-app ──────────> one PlaybackSession
 Chrome extension ── host ──┘                │                   │
                                  SpeechDocument + text rules  │
                                             │                   ▼
                                     bounded scheduler ──> TTS worker
                                                              │ PCM
-React settings/player <── state events <── native audio <── cache
+GPUI settings/player  <── state events <── native audio <── cache
 ```
 
 - The extension and OS adapters submit plain text plus bounded source metadata. No adapter has an audio player.
 - `SpeechDocument` keeps source mapping and sentence state. The scheduler requests one segment at a time up to a bounded lookahead; the worker returns PCM and measured duration.
-- Rust owns the audio clock, output device, session state, cache, and cancellation. React renders snapshots and sends explicit commands.
-- Do not stream bulk PCM as high-frequency Tauri events to React. The UI receives low-rate status only; native audio consumes native buffers.
-- TypeScript, Rust, native host, and extension share a versioned protocol contract and validation fixtures.
-- A Tauri plugin is a candidate implementation, not an automatic solution. Validate shortcuts, autostart, tray, positioning, and capabilities on each platform. [Tauri plugins](https://v2.tauri.app/start/)
+- Rust owns the audio clock, output device, session state, cache, and cancellation. The interface renders snapshots and sends explicit commands.
+- Do not stream bulk PCM to the interface as events. It receives low-rate status only; native audio consumes native buffers.
+- The app, native host, and extension share a versioned protocol contract and validation fixtures.
+- A library for shortcuts, autostart, or the tray is a candidate, not an automatic solution. Validate shortcuts, autostart, tray, positioning, and capabilities on each platform.
 - No LLM dependency or content-processing service belongs in this architecture.
 
 ### 5.4 Native capability gates
@@ -283,7 +283,7 @@ React settings/player <── state events <── native audio <── cache
 | Audio | Native backend selected by tested Rust adapter | Native backend selected by tested Rust adapter | PulseAudio/PipeWire/ALSA path selected by tested adapter |
 | Browser IPC | Per-user pipe | User-owned Unix socket | User-owned Unix socket |
 
-**Release gate:** test the requested hotkey, background, overlay, capture, and audio flows on each declared OS/session type. If a Wayland compositor prevents global shortcut registration or arbitrary window placement, report that limitation and provide extension/focused Paste controls. Do not claim pixel-identical or always-on-top parity where the compositor does not permit it. [Global Shortcuts portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.GlobalShortcuts.html), [Tauri Global Shortcut plugin](https://v2.tauri.app/plugin/global-shortcut/)
+**Release gate:** test the requested hotkey, background, overlay, capture, and audio flows on each declared OS/session type. If a Wayland compositor prevents global shortcut registration or arbitrary window placement, report that limitation and provide extension/focused Paste controls. Do not claim pixel-identical or always-on-top parity where the compositor does not permit it. [Global Shortcuts portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.GlobalShortcuts.html)
 
 ## 6. Entry paths and exact user journeys
 
@@ -478,7 +478,7 @@ Real-time factor = synthesis wall time / produced audio duration. At playback sp
 ### 9.1 Deterministic processing
 
 1. Accept plain text plus source metadata.
-2. Validate a 200,000 UTF-16-code-unit input limit consistently in extension/React JavaScript and Rust (which must count UTF-16 code units explicitly, not bytes or Unicode scalar values).
+2. Validate a 200,000 UTF-16-code-unit input limit consistently in the extension's JavaScript and in Rust (which must count UTF-16 code units explicitly, not bytes or Unicode scalar values).
 3. If over limit, ask whether to read the first portion; never silently truncate. Cut at a valid Unicode and preferably sentence boundary.
 4. Normalize line endings, control characters, and repeated layout whitespace while retaining paragraph boundaries.
 5. Preserve the original source string and a normalized-to-original span mapping.
@@ -573,8 +573,8 @@ Target approximately 620 × 500 with a resizable reading pane.
 - Unknown audio renders as a dim placeholder; never invent an exact waveform for unsynthesized text.
 - Use up to three subtle layered curves, with the played region clearly distinguishable.
 - Tap output amplitude after time stretching into a preallocated ring buffer.
-- Audio callback must make no heap allocations, acquire no contended locks, and never touch React, WebView, or the Tauri event system.
-- React renders waveform updates at most 30 fps while visible; use Canvas or a bounded SVG path and measure frame time/allocations on each webview. Keep amplitude transfer bounded and off the audio callback.
+- Audio callback must make no heap allocations, acquire no contended locks, and never touch the interface.
+- Waveform updates are drawn at most 30 fps while visible; measure frame time on each system. Keep amplitude transfer bounded and off the audio callback.
 - No redraw timer while hidden. Paused view settles to a static state.
 - Expose an accessible seek slider with text time values independent of the visual waveform.
 
@@ -602,7 +602,7 @@ Keep the action layout from the pasted Windows prompt. Most of these bindings we
 
 **Conflict policy (confirmed 2026-09-26):** keep this layout, but register only Speak clipboard and Read selected text at all times. Register Play/pause, Skip, Speed, and Stop only while a reading session exists (Preparing, Buffering, Playing, Paused, or Recovering), and release them when it ends. Several chords are ordinary editing keys: `Ctrl+Shift+Left/Right/Up/Down` select text on Windows and Linux, `Ctrl+Shift+R` is hard reload in Chrome, `Ctrl+Shift+S` is Save As in many apps, `Command+Option+Space` opens Finder search, and `Command+Option+Left/Right` switches browser tabs. The Shortcuts screen must name these known conflicts.
 
-The macOS mappings are proposals, not tested conflict-free bindings; allow the original Control+Shift bindings if the user prefers. Linux shortcuts are suggestions because the desktop/portal may assign or require approval of the final chord. The cross-platform Tauri shell is specified in §5; every actual chord remains subject to OS registration and conflict testing.
+The macOS mappings are proposals, not tested conflict-free bindings; allow the original Control+Shift bindings if the user prefers. Linux shortcuts are suggestions because the desktop/portal may assign or require approval of the final chord. The cross-platform shell is specified in §5; every actual chord remains subject to OS registration and conflict testing.
 
 ### 11.2 Exact behavior
 
@@ -619,7 +619,7 @@ The macOS mappings are proposals, not tested conflict-free bindings; allow the o
 
 ### 11.3 Registration, customization, and verification
 
-Use the Tauri global-shortcut plugin where it satisfies the required chord on the target OS; use a narrow native adapter only for verified gaps. Introduce low-level hooks only for behavior that actually needs them, with fast callbacks and explicit cleanup. Do not inherit the pasted requirement that every shortcut use a Windows keyboard hook. [Tauri Global Shortcut plugin](https://v2.tauri.app/plugin/global-shortcut/)
+Use a global-shortcut library, or the desktop's own shortcut service on Wayland, where it satisfies the required chord on the target OS; use a narrow native adapter only for verified gaps. Introduce low-level hooks only for behavior that actually needs them, with fast callbacks and explicit cleanup. Do not inherit the pasted requirement that every shortcut use a Windows keyboard hook.
 
 - Provide a recorder per action, cancel/reset, readable platform key labels, and duplicate-binding checks.
 - Attempt native registration and report actual conflicts or permission denial; do not claim to enumerate every shortcut owned by another app.
@@ -864,16 +864,16 @@ Errors must remain long enough to act on and be announced accessibly. Do not mak
 ## 17. Packaging and installation
 
 1. Produce native packages for every validated OS/architecture: Windows installer, signed/notarized macOS app where distributed, and a chosen Linux package format. Test installation on clean machines.
-2. Bundle the Tauri shell, Rust/native TTS worker, native messaging host, required ONNX/audio libraries, and notices. Do not bundle Python, Torch, Node.js as a runtime, an LLM, or unverified GPU libraries.
+2. Bundle the desktop app, Rust/native TTS worker, native messaging host, required ONNX/audio libraries, and notices. Do not bundle Python, Torch, Node.js as a runtime, an LLM, or unverified GPU libraries.
 3. Download model files separately after explicit user action unless a small voice is legally and technically verified for bundling. Do not promise first-run audio before a usable engine/voice is present.
 4. Install the Chrome native-host manifest and origin allowlist in each OS-specific per-user registration location; use exact installed paths and extension ID. On Windows use the documented registry key; on macOS/Linux use Chrome's documented host directory.
 5. Keep the extension identity stable across the chosen development/distribution workflow. Do not silently enable it in the user's browser.
-6. Start-at-login is a user choice implemented by a tested Tauri/native mechanism on each OS. Background operation stays in the signed-in desktop session, never as a privileged system service.
+6. Start-at-login is a user choice implemented by a tested native mechanism on each OS. Background operation stays in the signed-in desktop session, never as a privileged system service.
 7. Store settings, models, cache, and logs in OS user-data directories, respecting Linux XDG paths. The app's code-signing, executable permissions, shared-library loader paths, and worker supervision must be tested per package.
 8. Uninstall removes owned registration and executables; ask whether to retain downloaded models/settings. An update must preserve config and not silently replace an in-use voice.
-9. Private builds are updated manually by installing a newer package. Any automatic updater, such as the Tauri updater with signed update manifests, is a separate decision before public release.
+9. Private builds are updated manually by installing a newer package. Any automatic updater with signed update manifests is a separate decision before public release.
 10. Before public release, complete signatures/notarization where applicable, extension review, model/runtime license review, and a compatibility matrix for Windows, macOS, Linux X11, and named Wayland environments.
-11. Revalidate store/distribution policies when publishing; this spec does not authorize publishing. [Tauri distribution](https://v2.tauri.app/start/), [Chrome Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging)
+11. Revalidate store/distribution policies when publishing; this spec does not authorize publishing. [Chrome Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging)
 
 ## 18. Step-by-step delivery plan
 
@@ -1070,7 +1070,7 @@ Benchmark procedure: one cold launch plus at least 20 warm starts per chosen con
 | Pasted issue or ambiguity | Decision in this spec |
 |---|---|
 | Missing v1 requirements | Self-contained behavior and contracts |
-| Windows-only WPF/.NET stack | Tauri 2 + React/TypeScript + Rust from the shared conversation; native adapters per OS |
+| Windows-only WPF/.NET stack | GPUI and Rust; native adapters per OS |
 | Model quality/speed asserted without measurements | Benchmark and listening gates |
 | “One voice per Piper file” assumed universally | Capability metadata supports actual single/multi-speaker artifacts |
 | Active/update/download states conflated | Separate installation, activation, update dimensions |
@@ -1088,7 +1088,7 @@ Benchmark procedure: one cold launch plus at least 20 warm starts per chosen con
 | Force-release/restore physical modifiers | Wait for release, then bounded safe fallback |
 | Clipboard always restored unconditionally | Preserve later user clipboard changes; skip unsafe capture |
 | Full duration known at acceptance | Estimate/null until synthesis supplies actual timing |
-| Zero WPF frame allocations guaranteed by API choice | Measure WebView rendering; strict native audio-callback rule |
+| Zero WPF frame allocations guaranteed by API choice | Measure rendering; strict native audio-callback rule |
 | Exact reference screenshot implied | No screenshot supplied; follow documented tokens only |
 
 ## 22. Decisions to confirm before implementation
@@ -1097,7 +1097,7 @@ These do not prevent using this document as a planning artifact.
 
 **Confirmed on 2026-09-26:** development is authorized. macOS 15 on Apple Silicon is the first build and verification target. English US/UK is the only required language. Playback shortcuts are registered only while a reading session exists (§11.1). Items 1, 2, 4, 5, and 6 below remain open for Windows/Linux, public release, and the browser trigger default.
 
-1. Exact OS releases, CPU architectures, Linux distributions, and Wayland compositors to claim as supported. Cross-platform desktop scope and Tauri stack are set.
+1. Exact OS releases, CPU architectures, Linux distributions, and Wayland compositors to claim as supported. Cross-platform desktop scope and the GPUI stack are set.
 2. Actual CPU/GPU and RAM available for the primary performance target.
 3. Required languages beyond English, including whether Hindi is mandatory.
 4. Private personal use versus a distributable product, affecting Piper integration and packaging choices.
@@ -1112,7 +1112,7 @@ The following text may be copied into a future development task. It is not an in
 
 ```text
 Implement SpeakIt using spec/SpeakIt-Product-Spec.md as the source of truth.
-Use Tauri 2, React/TypeScript, Rust core and native ONNX TTS worker.
+Use GPUI, the Rust core, and the native ONNX TTS worker.
 Resolve exact OS versions, hardware, language, and distribution targets.
 Keep all speech local. Do not add an LLM, summarization, rewriting, or cloud TTS.
 Apply the installed frontend-design skill to the product UI and preserve the
@@ -1135,7 +1135,7 @@ Primary sources consulted during specification preparation:
 2. [Maintained Piper repository](https://github.com/OHF-Voice/piper1-gpl) — engine and license information.
 3. [ONNX Runtime execution providers](https://onnxruntime.ai/docs/execution-providers/) — available acceleration backends.
 4. [ONNX Runtime thread management](https://onnxruntime.ai/docs/performance/tune-performance/threading.html) — thread pools and spinning controls.
-5. [Tauri 2](https://v2.tauri.app/start/) — cross-platform desktop shell and Rust command bridge.
+5. [GPUI](https://gpui.rs/docs/) — cross-platform desktop interface in Rust.
 6. [Chrome Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) — transport, limits, registration, caller origin.
 7. [Chrome activeTab](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab) — temporary permission model.
 8. [Chrome content scripts](https://developer.chrome.com/docs/extensions/develop/concepts/content-scripts) — script isolation and frames.
@@ -1143,11 +1143,11 @@ Primary sources consulted during specification preparation:
 10. [MDN innerText](https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/innerText) — rendered versus detached text behavior.
 11. [Frontend design skill source](https://github.com/anthropics/skills/tree/main/skills/frontend-design) — design process applied to this spec.
 12. [Shared architecture conversation](https://chatgpt.com/share/6ab777c9-6118-83e8-8ed4-fe510c699ce2) — user-provided Tauri/Rust/React and native ONNX TTS direction; its LLM material is out of scope.
-13. [Tauri Global Shortcut plugin](https://v2.tauri.app/plugin/global-shortcut/) — candidate registered hotkey API.
-14. [Tauri Shell plugin](https://v2.tauri.app/plugin/shell/) — candidate supervised external worker launch.
-15. [Tauri Autostart plugin](https://v2.tauri.app/plugin/autostart/) — candidate login startup control.
+13. [global-hotkey](https://docs.rs/global-hotkey) — registered hotkeys on macOS, Windows, and X11.
+14. [ksni](https://docs.rs/ksni) — the tray on Linux desktops.
+15. [GPUI Kit](https://gpui-kit.com) — the controls the interface is built with.
 16. [XDG GlobalShortcuts portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.GlobalShortcuts.html) — Linux compositor-dependent global shortcuts.
 17. [CPAL](https://github.com/RustAudio/cpal) — cross-platform Rust audio output candidate and backend requirements.
-18. [Tauri sidecar guide](https://v2.tauri.app/develop/sidecar/) — packaging worker binaries.
+18. [cargo-packager](https://docs.rs/cargo-packager) — the Windows installer.
 
 No product implementation, executable prototype, audio benchmark, or visual screenshot validation was performed during this specification task. The installed design skill and these Markdown specification files are the deliverables. The share conversation was read in the browser; its architecture is treated as a design input, not proof that every native API works on every OS.

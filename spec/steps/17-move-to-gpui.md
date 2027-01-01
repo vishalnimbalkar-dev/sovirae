@@ -4,9 +4,9 @@
 
 **Decided by the owner on 2026-12-31:** GPUI replaces Tauri and React. Targets: macOS, Windows, and Ubuntu. On 2027-01-01 the owner asked for all phases to be carried out in one go.
 
-**State on 2027-01-01:** Phases 1 to 7 are built and checked on Ubuntu, and installers for Ubuntu and Fedora are made. The code type-checks for macOS and Windows but has never run there. The Tauri app still builds and is removed only once the owner has used and accepted the new one (Phase 8).
+**State on 2027-01-01:** Phases 1 to 7 are built and checked on Ubuntu, and installers for Ubuntu and Fedora are made. The code type-checks for macOS and Windows but has never run there. **The Tauri app was removed the same day at the owner's request**, after they installed the new one.
 
-**Rule for the whole step:** the Tauri app keeps building and working until Phase 8. The new app grows beside it, and nothing is removed until the new one does everything the old one does.
+**Rule while it lasted:** the Tauri app kept building and working until Phase 8. The new app grows beside it, and nothing is removed until the new one does everything the old one does.
 
 ## What stays and what changes
 
@@ -59,7 +59,7 @@ The riskiest parts first, before any screen is built.
 - [x] A global shortcut that fires while a native Wayland app has focus on Ubuntu GNOME, through the system's shortcut permission.
 - [x] The moving voice shape on the real graphics card, with frame time, idle CPU, and memory recorded next to the same figures for the Tauri app.
 - [ ] The same build started on macOS and Windows. (Code type-checks for both; never run.)
-- [ ] Tried by the owner on the real desktop.
+- [x] Installed by the owner on the real desktop (0.2.0 over 0.1.1, 2027-01-01).
 
 **Gate:** the player, tray, and shortcuts work together on Ubuntu, or each limit is written down with an accepted fallback. If the player and shortcuts cannot both work there, stop and decide before going on.
 
@@ -108,10 +108,10 @@ The riskiest parts first, before any screen is built.
 
 ### Phase 8 — Packaging and switch-over
 
-- [ ] Replace Tauri's bundler for `.dmg`, the Windows installer, `.deb`, and `.rpm`: `npm run next:package`. The `.deb` and `.rpm` are made and the `.deb` is checked; the macOS and Windows parts are written but have never run.
+- [ ] Replace Tauri's bundler for `.dmg`, the Windows installer, `.deb`, and `.rpm`: `npm run package`. The `.deb` and `.rpm` are made and the `.deb` is checked; the macOS and Windows parts are written but have never run.
 - [x] An update over an installed 0.1.1 keeps settings, models, the login item, and the Chrome connection (Ubuntu, on copies: `desktop/bench/upgrade.py`). Studio projects use the same code and folder; no 0.1.1 project was at hand to try.
-- [ ] The owner uses the new app daily and accepts it.
-- [ ] Only then: remove `src-tauri/`, `src/`, and the Node build, and update [architecture](../chunks/05-architecture.md) and the README.
+- [x] The owner asked to keep only the GPUI app (2027-01-01).
+- [x] `src-tauri/`, `src/`, and the web build are removed, and the [architecture](../chunks/05-architecture.md), README, and commands updated.
 
 ## How it differs per system
 
@@ -145,6 +145,8 @@ The riskiest parts first, before any screen is built.
 - GPU voices on Linux.
 
 ## Progress
+
+- 2027-01-01 — Tauri and React removed. The commands lost their `next:` prefix: `npm run dev`, `npm test`, `npm run gate`, `npm run package`. Packages go to `build/<system>/`. The main lock file went from 666 to 341 libraries with no version moved. Dropped with it: cross-building the Windows installer from a Mac, which was tied to Tauri's bundler. The entries below use the older command names. The last state with the Tauri app is the commit "Version 0.1".
 
 - 2027-01-01 — Phases 2 to 8, on Ubuntu 26.04:
   - **Settings, performance, and volume are in the window**, as the owner asked: Settings is always at the bottom of the sidebar and searchable, and the Read screen has a panel with voice, speed, volume, Eco / Balanced / Performance, where the voice runs, and text size.

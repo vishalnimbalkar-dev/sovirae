@@ -1,8 +1,8 @@
 [workspace]
 resolver = "2"
-members = ["src-tauri", "crates/*", "workers/*"]
-# The GPUI app (spec step 17) has its own lock file, so adding it does not
-# move the library versions the current app is built and tested with.
+members = ["crates/*", "workers/*"]
+# The app has its own lock file: GPUI brings hundreds of libraries, and they
+# should not move the versions the voice workers are built and measured with.
 exclude = ["desktop"]
 
 [workspace.package]

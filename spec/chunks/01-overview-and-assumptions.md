@@ -21,7 +21,7 @@ Inputs reviewed:
 |---|---|
 | Product name | SpeakIt |
 | Desktop platforms | macOS 15 arm64 is built and verified first (confirmed 2026-09-26). Windows 11 x64 and named Linux targets keep separate adapters and are tested before being claimed |
-| Desktop framework | Tauri 2 + React/TypeScript + Rust, following the shared conversation |
+| Desktop framework | GPUI, all in Rust (decided by the owner on 2026-12-31; before that Tauri 2 with React) |
 | Current development workspace | macOS; Windows and Linux require separate native test environments |
 | “No LLM” | No chat model, summarization, rewriting, translation, agent, or cloud language-model dependency; dedicated local neural TTS remains in scope |
 | “Long press control” | Support long-press Ctrl explicitly; also allow Alt and shortcut-only activation |
@@ -30,7 +30,7 @@ Inputs reviewed:
 | New read during playback | Replace current reading; no queue in this release |
 | Distribution | Private native packages for validated target OSes plus unpacked extension first; public distribution later |
 
-Platform intent and the Tauri stack come from the user and shared conversation. Exact OS versions, architectures, hardware targets, and packaging remain to be verified before implementation.
+Platform intent comes from the user and the shared conversation; the GPUI stack from the owner. Exact OS versions, architectures, hardware targets, and packaging remain to be verified before implementation.
 
 ### 1.2 Priority definitions
 

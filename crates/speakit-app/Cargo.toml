@@ -23,7 +23,6 @@ libc = "0.2"
 [target.'cfg(windows)'.dependencies]
 # AF_UNIX sockets for the Chrome bridge (Windows 10 1803+).
 uds_windows = "1.1"
-# Same version Tauri uses.
 windows = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_Networking_WinSock",

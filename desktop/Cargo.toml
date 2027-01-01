@@ -4,7 +4,7 @@ version = "0.2.0"
 edition = "2021"
 license = "UNLICENSED"
 publish = false
-description = "Sovirae's GPUI app (spec step 17); replaces src-tauri when it is complete"
+description = "Sovirae's desktop app, built with GPUI"
 
 [features]
 # The packaged app: takes over Sovirae's own identity, settings, and socket.
@@ -50,7 +50,7 @@ uds_windows = "1.1"
 # Same version GPUI uses.
 windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Registry", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
-# `npm run next:package` fills this folder before cargo-generate-rpm reads it.
+# `npm run package` fills this folder before cargo-generate-rpm reads it.
 [package.metadata.generate-rpm]
 name = "sovirae"
 summary = "Local text-to-speech"
@@ -68,7 +68,7 @@ vulkan-loader = "*"
 libxkbcommon-x11 = "*"
 xorg-x11-server-Xwayland = "*"
 
-# Its own workspace until phase 8; see `exclude` in ../Cargo.toml.
+# Its own workspace; see `exclude` in ../Cargo.toml.
 [workspace]
 
 [profile.dev]

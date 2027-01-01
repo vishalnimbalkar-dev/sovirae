@@ -22,7 +22,7 @@ objc2-avf-audio = { version = "0.3", features = ["AVSpeechSynthesis"] }
 objc2-foundation = { version = "0.3", features = ["NSArray", "NSString"] }
 
 [target.'cfg(windows)'.dependencies]
-# WinRT speech (the built-in Windows voices). Same version Tauri uses.
+# WinRT speech (the built-in Windows voices).
 windows = { version = "0.61", features = [
     "Foundation",
     "Foundation_Collections",

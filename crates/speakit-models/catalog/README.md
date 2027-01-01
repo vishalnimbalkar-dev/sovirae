@@ -17,7 +17,7 @@ on the Voices screen with Download, Use it, and Delete.
 5. Set `family` to an engine the app already has (`kokoro`, `pocket`,
    `phonon`). A new
    family also needs an adapter in `crates/speakit-tts`, a worker, and match
-   arms in `src-tauri/src/models.rs` (`engine_for` and `worker_for`).
+   arms in `crates/speakit-app/src/models.rs` (`engine_for` and `worker_for`).
    Files every artifact needs (a tokenizer) go in the model's `files`;
    engine settings go in `options`, which the worker receives as JSON.
 6. Run `cargo test -p speakit-models`; it rejects duplicate IDs or prefixes,

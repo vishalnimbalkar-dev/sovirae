@@ -1,13 +1,16 @@
 #!/usr/bin/env node
-// Packages the GPUI app (spec step 17) for the computer it runs on.
+// Packages Sovirae for the computer it runs on.
 //
-//   npm run next:package             build, then package
-//   npm run next:package -- --no-build   package the last build
+//   npm run package                 build, then package
+//   npm run package -- --no-build   package the last build
+//   npm run package -- --no-gpu     Windows: leave the NVIDIA libraries out
 //
-// Linux:   build/next/linux/   sovirae_<version>_amd64.deb and an .rpm when
-//                              cargo-generate-rpm is installed
-// macOS:   build/next/macos/   Sovirae.app and a .dmg
-// Windows: build/next/windows/ the installer, made with cargo-packager
+// Linux:   build/linux/    sovirae_<version>_amd64.deb and an .rpm when
+//                          cargo-generate-rpm is installed
+// macOS:   build/macos/    Sovirae.app, a .dmg, and the app zipped
+// Windows: build/windows/  the installer, made with cargo-packager, and a
+//                          portable zip
+// All:     build/ext/      the Chrome extension, and the same zipped
 //
 // Packages install over Sovirae 0.1.1 and keep its settings, voices, projects,
 // and Chrome connection. Nothing is signed or notarized, as before.
@@ -89,8 +92,8 @@ function linuxTree(dir) {
   copy(`desktop/assets/${ID}.desktop`, join(dir, `usr/share/applications/${ID}.desktop`), 0o644);
   // Holds the playback shortcuts, which are released when nothing is read.
   copy(`desktop/assets/${ID}.playback.desktop`, join(dir, `usr/share/applications/${ID}.playback.desktop`), 0o644);
-  for (const [icon, size] of [["32x32.png", "32x32"], ["128x128.png", "128x128"], ["128x128@2x.png", "256x256"]]) {
-    copy(`src-tauri/icons/${icon}`, join(dir, `usr/share/icons/hicolor/${size}/apps/sovirae.png`), 0o644);
+  for (const [icon, size] of [["32x32.png", "32x32"], ["128x128.png", "128x128"], ["256x256.png", "256x256"]]) {
+    copy(`desktop/assets/app-icon/${icon}`, join(dir, `usr/share/icons/hicolor/${size}/apps/sovirae.png`), 0o644);
   }
   extension(join(dir, "usr/lib/Sovirae/ext"));
   notices(join(dir, "usr/share/doc/sovirae"));
@@ -112,9 +115,8 @@ function debianDepends(dir) {
 }
 
 function linux() {
-  const out = "build/next/linux";
+  const out = "build/linux";
   const dir = "target/package/deb";
-  rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   linuxTree(dir);
 
@@ -143,16 +145,16 @@ function linux() {
 // ---- macOS -------------------------------------------------------------------
 
 function mac() {
-  const out = "build/next/macos";
+  const out = "build/macos";
   const app = `${out}/${NAME}.app`;
   const contents = `${app}/Contents`;
-  rmSync(out, { recursive: true, force: true });
+  rmSync(app, { recursive: true, force: true });
   step("Making the app bundle");
   copy(APP, `${contents}/MacOS/sovirae`, 0o755);
   for (const h of HELPERS) copy(`target/release/${h}`, `${contents}/MacOS/${h}`, 0o755);
   // The Kokoro helper needs it for GPU voices and cannot start without it.
   copy("target/release/libwebgpu_dawn.dylib", `${contents}/Frameworks/libwebgpu_dawn.dylib`, 0o755);
-  copy("src-tauri/icons/icon.icns", `${contents}/Resources/icon.icns`);
+  copy("desktop/assets/app-icon/icon.icns", `${contents}/Resources/icon.icns`);
   extension(`${contents}/Resources/ext`);
   notices(`${contents}/Resources/licenses`);
   const entries = {
@@ -180,18 +182,18 @@ ${Object.entries(entries).map(([k, v]) => `  <key>${k}</key><string>${v}</string
   run("ditto", [app, `${stage}/${NAME}.app`]);
   run("ln", ["-s", "/Applications", `${stage}/Applications`]);
   run("hdiutil", ["create", "-volname", NAME, "-srcfolder", stage, "-ov", "-format", "UDZO", `${out}/${NAME}_${VERSION}.dmg`]);
+  zip(app, `${out}/${NAME}_${VERSION}_macos.zip`, true);
 }
 
 // ---- Windows -----------------------------------------------------------------
 
 function windows() {
   if (!has("cargo-packager")) fail("cargo-packager is missing. Install it with: cargo install cargo-packager --locked --root target/tools");
-  const out = "build/next/windows";
+  const out = "build/windows";
   const dir = "target/package/windows";
   step("Collecting the files");
   // Downloads eSpeak NG once and stages it with the helpers, as before.
   run("node", ["scripts/prepare-windows.mjs"]);
-  rmSync(out, { recursive: true, force: true });
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   copy(`${APP}.exe`, `${dir}/Sovirae.exe`);
@@ -203,18 +205,52 @@ function windows() {
   writeFileSync(config, JSON.stringify({
     productName: NAME, version: VERSION, identifier: ID, description: ABOUT,
     binariesDir: resolve(dir), binaries: [{ path: "Sovirae", main: true }], outDir: resolve(out),
-    icons: [resolve("src-tauri/icons/icon.ico")], resources,
-    nsis: { installMode: "currentUser", displayLanguageSelector: false, installerIcon: resolve("src-tauri/icons/icon.ico") },
+    icons: [resolve("desktop/assets/app-icon/icon.ico")], resources,
+    nsis: { installMode: "currentUser", displayLanguageSelector: false, installerIcon: resolve("desktop/assets/app-icon/icon.ico") },
   }, null, 2));
   step("Making the installer");
   run("cargo", ["packager", "--config", config, "--formats", "nsis"]);
+  step("Making the portable zip");
+  const portable = `target/package/portable/${NAME}`;
+  rmSync(portable, { recursive: true, force: true });
+  cpSync(dir, portable, { recursive: true });
+  zip(portable, `${out}/${NAME}_${VERSION}_x64-portable.zip`, true);
+}
+
+// ---- Chrome extension --------------------------------------------------------
+
+/** For Load unpacked, and zipped with the manifest at the root for the store. */
+function chrome() {
+  step("Collecting the Chrome extension");
+  rmSync("build/ext", { recursive: true, force: true });
+  extension("build/ext");
+  zip("build/ext", `build/${NAME}_${VERSION}_chrome-extension.zip`, false);
+}
+
+/** Zips `dir` as a folder, or only what is in it. */
+function zip(dir, out, asFolder) {
+  rmSync(out, { force: true });
+  const [cwd, entries] = asFolder ? [dirname(dir), [basename(dir)]] : [dir, readdirSync(dir)];
+  if (process.platform === "darwin") {
+    run("ditto", ["-c", "-k", "--sequesterRsrc", ...(asFolder ? ["--keepParent"] : []), dir, out]);
+  } else if (process.platform === "win32") {
+    // Windows' own tar, named in full: Git Bash's cannot write zips.
+    const tar = join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe");
+    run(tar, ["-a", "-c", "-f", resolve(out), ...entries], { cwd, shell: false });
+  } else if (has("zip", ["-v"])) {
+    run("zip", ["-q", "-r", "-X", resolve(out), ...entries], { cwd });
+  } else {
+    console.warn(`warning: ${out} was not made. For it, run: sudo apt install zip`);
+  }
 }
 
 // ---- Main --------------------------------------------------------------------
 
+if (args.has("--no-gpu")) process.env.SOVIRAE_NO_CUDA = "1";
 if (!args.has("--no-build")) build();
+chrome();
 ({ linux, darwin: mac, win32: windows }[process.platform] ?? (() => fail(`Packaging on ${process.platform} is not supported.`)))();
 step("Done");
-for (const f of walk("build/next")) {
-  if (/\.(deb|rpm|dmg|exe)$/.test(f)) console.log(`${f}  ${(statSync(f).size / 1048576).toFixed(1)} MB`);
+for (const f of walk("build")) {
+  if (f.includes(VERSION) && /\.(deb|rpm|dmg|exe|zip)$/.test(f)) console.log(`${f}  ${(statSync(f).size / 1048576).toFixed(1)} MB`);
 }
