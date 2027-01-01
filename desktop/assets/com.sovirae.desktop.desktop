@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Sovirae
+GenericName=Text to speech
+Comment=Read any text aloud with voices that run on your computer
+Exec=sovirae
+Icon=sovirae
+Terminal=false
+Categories=AudioVideo;Audio;
+Keywords=speech;voice;read;tts;listen;
+StartupWMClass=com.sovirae.desktop

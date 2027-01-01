@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Sovirae Next, while reading
+Comment=Holds the playback shortcuts; not shown among the apps
+Exec=@EXEC@
+Icon=sovirae
+Terminal=false
+NoDisplay=true

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "targets": ["deb", "rpm"],
+    "linux": {
+      "deb": {
+        "depends": ["espeak-ng"],
+        "files": {
+          "/usr/bin/sovirae-kokoro-worker": "../target/release/sovirae-kokoro-worker",
+          "/usr/bin/sovirae-pocket-worker": "../target/release/sovirae-pocket-worker",
+          "/usr/bin/sovirae-phonon-worker": "../target/release/sovirae-phonon-worker",
+          "/usr/bin/sovirae-native-host": "../target/release/sovirae-native-host"
+        }
+      },
+      "rpm": {
+        "depends": ["espeak-ng"],
+        "files": {
+          "/usr/bin/sovirae-kokoro-worker": "../target/release/sovirae-kokoro-worker",
+          "/usr/bin/sovirae-pocket-worker": "../target/release/sovirae-pocket-worker",
+          "/usr/bin/sovirae-phonon-worker": "../target/release/sovirae-phonon-worker",
+          "/usr/bin/sovirae-native-host": "../target/release/sovirae-native-host"
+        }
+      }
+    }
+  }
+}

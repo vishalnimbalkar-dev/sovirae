@@ -1,0 +1,17 @@
+[package]
+name = "sovirae-phonon-worker"  # Activity Monitor shows the executable name
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Isolated Phonon (Gradium) inference process"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+# Gradium's runtime for Phonon checkpoints; `hf` reads the shipped tokenizer.json.
+ptts = { version = "=0.6.0", default-features = false, features = ["hf"] }
+xn = "=0.2.13"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Apple's BLAS for the matrix products; the model runs on the CPU.
+ptts = { version = "=0.6.0", default-features = false, features = ["hf", "accelerate"] }

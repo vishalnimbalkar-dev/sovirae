@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Sovirae Next
+Comment=Development build of the new Sovirae
+Exec=@EXEC@
+Icon=sovirae
+Terminal=false
+Categories=AudioVideo;Audio;
+StartupWMClass=com.sovirae.next

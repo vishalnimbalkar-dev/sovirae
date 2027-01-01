@@ -1,0 +1,34 @@
+[package]
+name = "speakit-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Sovirae's app logic, without an interface toolkit"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+log.workspace = true
+hound.workspace = true
+arboard = "3.6"
+speakit-core.workspace = true
+speakit-audio.workspace = true
+speakit-tts.workspace = true
+speakit-models.workspace = true
+speakit-protocol.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+# AF_UNIX sockets for the Chrome bridge (Windows 10 1803+).
+uds_windows = "1.1"
+# Same version Tauri uses.
+windows = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Networking_WinSock",
+    "Win32_Security",
+    "Win32_System_IO",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+] }

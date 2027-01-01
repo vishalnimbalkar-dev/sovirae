@@ -1,0 +1,85 @@
+[package]
+name = "sovirae-next"
+version = "0.2.0"
+edition = "2021"
+license = "UNLICENSED"
+publish = false
+description = "Sovirae's GPUI app (spec step 17); replaces src-tauri when it is complete"
+
+[features]
+# The packaged app: takes over Sovirae's own identity, settings, and socket.
+# Without it the app keeps its own, so it can run beside the installed one.
+installed = []
+
+[dependencies]
+# Pre-1.0: pinned exactly, upgraded together (spec step 17).
+gpui = "=0.3.0"
+# Controls: text areas, sliders, selects, dialogs, the title bar.
+gpui-kit = { version = "=1.2.0", default-features = false, features = ["gpui-pre", "component", "assets", "x11"] }
+gpui_platform = { version = "=0.3.0", features = ["font-kit", "wayland", "x11"] }
+anyhow = "1"
+speakit-app = { path = "../crates/speakit-app" }
+speakit-audio = { path = "../crates/speakit-audio" }
+speakit-tts = { path = "../crates/speakit-tts" }
+hound = "3.5"
+serde_json = "1"
+futures = "0.3"
+image = { version = "0.25", default-features = false, features = ["png"] }
+log = "0.4"
+global-hotkey = "0.11"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Same ashpd as GPUI's own: 0.14 with its default runtime does not build
+# beside it.
+ashpd = { version = "0.13", default-features = false, features = ["async-io", "global_shortcuts"] }
+ksni = { version = "0.4", features = ["blocking"] }
+raw-window-handle = { version = "0.6", features = ["std"] }
+x11rb = { version = "0.13", features = ["randr"] }
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+raw-window-handle = { version = "0.6", features = ["std"] }
+tray-icon = "0.29"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { version = "0.3", features = ["NSResponder", "NSScreen", "NSView", "NSWindow"] }
+objc2-foundation = { version = "0.3", features = ["NSArray", "NSGeometry", "NSThread"] }
+
+[target.'cfg(windows)'.dependencies]
+# Same AF_UNIX sockets as the Chrome bridge.
+uds_windows = "1.1"
+# Same version GPUI uses.
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Registry", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+# `npm run next:package` fills this folder before cargo-generate-rpm reads it.
+[package.metadata.generate-rpm]
+name = "sovirae"
+summary = "Local text-to-speech"
+license = "Proprietary"
+assets = [
+    { source = "../target/package/deb/usr/bin/*", dest = "/usr/bin/", mode = "755" },
+    { source = "../target/package/deb/usr/share/applications/*", dest = "/usr/share/applications/", mode = "644" },
+    { source = "../target/package/deb/usr/share/icons/**/*.png", dest = "/usr/share/icons/", mode = "644" },
+    { source = "../target/package/deb/usr/share/doc/sovirae/*", dest = "/usr/share/doc/sovirae/", mode = "644" },
+    { source = "../target/package/deb/usr/lib/Sovirae/**/*", dest = "/usr/lib/Sovirae/", mode = "644" },
+]
+[package.metadata.generate-rpm.requires]
+espeak-ng = "*"
+vulkan-loader = "*"
+libxkbcommon-x11 = "*"
+xorg-x11-server-Xwayland = "*"
+
+# Its own workspace until phase 8; see `exclude` in ../Cargo.toml.
+[workspace]
+
+[profile.dev]
+debug = "line-tables-only"
+
+# The interface is drawn every frame: unoptimized dependencies drop frames.
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
